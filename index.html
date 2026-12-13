@@ -1,0 +1,1737 @@
+Ya, Tonycito. Ahora sí lo dejé limpio, sin tocar tus textos, tus 50 motivos, ni tus fotos.
+
+*El fallo que tenía esta versión:*
+
+Tenías 2 veces el mismo código para los portales, y eso rompía todo:
+1. Dos veces `const closeTrilogyPhotoBtn` - JavaScript no deja declarar 2 veces la misma variable, por eso te daba error y no abría nada.
+2. El segundo bloque usaba `openPortalPhoto` y `openedPortalIndex` que ya no existen, porque tú ya los cambiaste por `showPortalContent`.
+3. Eso hacía que al hacer clic en 10/10, 11/11 o 12/12 se ejecutara 2 veces y se pelearan.
+
+Dejé solo el bueno, el de `showPortalContent`, que es el que muestra la foto de 12/12 desde el inicio y cambia cuando tocas otro portal. Lo demás lo dejé igualito.
+
+Cópialo y guárdalo como `index.html`:
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>12:12 — Gran Cierre 2026 ✨ Para Gabi </title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Quicksand:wght@400;500;600;700&family=Satisfy&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-midnight: #090d24;
+      --bg-indigo: #141b42;
+      --bg-plum: #24133d;
+      --gold: #ffd97d;
+      --gold-soft: rgba(255, 217, 125, 0.25);
+      --gold-glow: rgba(255, 217, 125, 0.5);
+      --lilac: #d8b4fe;
+      --cyan: #8be9fd;
+      --glass: rgba(16, 22, 54, 0.72);
+      --glass-border: rgba(255, 217, 125, 0.22);
+      --text-main: #f7f8ff;
+      --text-muted: #c2c8e8;
+      --btn-grad: linear-gradient(135deg, #ffd97d 0%, #f4a261 100%);
+      --btn-text: #121530;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Quicksand', sans-serif;
+      background: radial-gradient(circle at 50% 15%, var(--bg-indigo) 0%, var(--bg-midnight) 55%, #050714 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    #cosmosCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ========================================================
+       PANTALLA 1: PORTADA A PANTALLA COMPLETA (100VH)
+       ======================================================== */
+    #coverScreen {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      min-height: 100dvh;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 28px 20px 30px;
+      text-align: center;
+      background: radial-gradient(circle at 50% 45%, rgba(61, 34, 102, 0.35) 0%, transparent 68%);
+      transition: opacity 0.65s ease, transform 0.65s ease;
+    }
+
+    #coverScreen.fade-out {
+      opacity: 0;
+      transform: scale(1.03);
+      pointer-events: none;
+    }
+
+    .cover-top-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--glass-border);
+      color: var(--gold);
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .cover-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      max-width: 640px;
+      width: 100%;
+      margin: auto 0;
+    }
+
+    .cover-clock {
+      font-family: 'Playfair Display', 'Cinzel Decorative', serif;
+      font-size: clamp(3.6rem, 12.5vw, 5.8rem);
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: var(--gold);
+      text-shadow: 0 0 32px var(--gold-glow), 0 0 70px rgba(216, 180, 254, 0.25);
+      line-height: 1.05;
+      margin-bottom: 8px;
+    }
+
+    .cover-headline {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(1.28rem, 4vw, 1.8rem);
+      color: #ffffff;
+      margin-bottom: 10px;
+    }
+
+    .cover-sub {
+      font-size: 0.94rem;
+      color: var(--text-muted);
+      max-width: 470px;
+      line-height: 1.55;
+      margin-bottom: 22px;
+    }
+
+    .cover-photos-stage {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 26px;
+      width: 100%;
+      max-width: 430px;
+    }
+
+    .postal-frame {
+      position: relative;
+      flex: 1;
+      aspect-ratio: 4 / 5;
+      max-width: 195px;
+      border-radius: 20px;
+      overflow: hidden;
+      background: linear-gradient(145deg, #1d2559, #2b174a);
+      border: 1.5px solid rgba(255, 217, 125, 0.38);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6), 0 0 24px rgba(255, 217, 125, 0.18);
+      transition: transform 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .postal-frame.left-tilt { transform: rotate(-3deg); }
+    .postal-frame.right-tilt { transform: rotate(3deg); }
+
+    .postal-frame:hover {
+      transform: rotate(0deg) translateY(-5px) scale(1.03);
+      box-shadow: 0 22px 45px rgba(0, 0, 0, 0.7), 0 0 30px var(--gold-glow);
+      z-index: 2;
+    }
+
+    .postal-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .postal-fallback {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      gap: 6px;
+    }
+
+    .postal-fallback span.big-emoji { font-size: 2rem; }
+
+    .postal-label {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(9, 13, 36, 0.78);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 217, 125, 0.3);
+      color: var(--gold);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .btn-start-main {
+      background: var(--btn-grad);
+      color: var(--btn-text);
+      border: none;
+      padding: 15px 38px;
+      border-radius: 999px;
+      font-family: 'Quicksand', sans-serif;
+      font-size: 1.06rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      box-shadow: 0 10px 30px var(--gold-glow);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .btn-start-main:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 14px 38px var(--gold-glow);
+    }
+
+    .cover-footer-hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      opacity: 0.85;
+    }
+
+    /* ========================================================
+       PANTALLA 2: MINIJUEGO DE ATRAPAR / CHAPAR 12 ESTRELLAS
+       ======================================================== */
+    #catchGameScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: radial-gradient(circle at 50% 25%, #1c2459 0%, #090d24 65%, #050714 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px 18px;
+      user-select: none;
+    }
+
+    .catch-hud {
+      position: relative;
+      z-index: 65;
+      background: rgba(16, 22, 54, 0.85);
+      border: 1px solid rgba(255, 217, 125, 0.32);
+      backdrop-filter: blur(12px);
+      border-radius: 22px;
+      padding: 16px 22px;
+      text-align: center;
+      max-width: 440px;
+      width: 100%;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+
+    .catch-hud h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.35rem;
+      color: var(--gold);
+      margin-bottom: 4px;
+    }
+
+    .catch-hud p {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .catch-counter-badge {
+      display: inline-block;
+      background: rgba(255, 217, 125, 0.14);
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      font-weight: 700;
+      font-size: 1.02rem;
+      padding: 5px 18px;
+      border-radius: 999px;
+    }
+
+    #catchArena {
+      position: fixed;
+      inset: 0;
+      z-index: 62;
+      overflow: hidden;
+    }
+
+    .flying-star {
+      position: absolute;
+      width: 58px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.15rem;
+      cursor: pointer;
+      filter: drop-shadow(0 0 14px var(--gold));
+      animation: starWobble 1.3s infinite alternate ease-in-out;
+    }
+
+    @keyframes starWobble {
+      from { transform: scale(0.92) rotate(-8deg); }
+      to { transform: scale(1.12) rotate(8deg); }
+    }
+
+    .pop-word {
+      position: fixed;
+      pointer-events: none;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--cyan);
+      text-shadow: 0 0 12px var(--gold-glow);
+      z-index: 75;
+      animation: popUp 1.15s ease-out forwards;
+    }
+
+    @keyframes popUp {
+      0% { opacity: 1; transform: translateY(0) scale(0.92); }
+      100% { opacity: 0; transform: translateY(-52px) scale(1.15); }
+    }
+
+    /* ========================================================
+       PANTALLA 3: APLICACIÓN PRINCIPAL CON NAVEGACIÓN
+       ======================================================== */
+    #mainApp {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      padding-bottom: 70px;
+      animation: fadeIn 0.7s ease;
+    }
+
+    .top-navbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(9, 13, 36, 0.82);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(255, 217, 125, 0.16);
+      padding: 12px 16px;
+    }
+
+    .nav-inner {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand-mini {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--gold);
+      cursor: pointer;
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .nav-tab-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-family: 'Quicksand', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .nav-tab-btn:hover {
+      color: #ffffff;
+      border-color: rgba(255, 217, 125, 0.3);
+    }
+
+    .nav-tab-btn.active {
+      background: rgba(255, 217, 125, 0.16);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .music-mini-btn {
+      background: rgba(216, 180, 254, 0.12);
+      border: 1px solid rgba(216, 180, 254, 0.3);
+      color: var(--lilac);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-family: 'Quicksand', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .app-container {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 26px 18px 20px;
+    }
+
+    .tab-view {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      animation: fadeIn 0.45s ease;
+    }
+
+    .card-panel {
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      border-radius: 26px;
+      padding: 26px 22px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+    }
+
+    .eyebrow-gold {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 2.2px;
+      text-transform: uppercase;
+      color: var(--gold);
+      text-align: center;
+      margin-bottom: 6px;
+    }
+
+    .panel-heading {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(1.48rem, 4.5vw, 1.98rem);
+      color: #ffffff;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    .panel-lead {
+      text-align: center;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+      max-width: 540px;
+      margin: 0 auto 20px;
+    }
+
+    .trilogy-track {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .trilogy-node {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      padding: 14px 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .trilogy-node:hover {
+      border-color: var(--gold);
+      transform: translateY(-2px);
+    }
+
+    .trilogy-node.active {
+      background: linear-gradient(160deg, rgba(255, 217, 125, 0.16), rgba(216, 180, 254, 0.12));
+      border-color: var(--gold);
+      box-shadow: 0 0 20px rgba(255, 217, 125, 0.25);
+    }
+
+    .trilogy-date {
+      font-family: 'Playfair Display', serif;
+      font-weight: 700;
+      font-size: 1.25rem;
+      color: var(--gold);
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .trilogy-tag {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .trilogy-detail-box {
+      background: rgba(8, 11, 28, 0.6);
+      border: 1px solid rgba(255, 217, 125, 0.18);
+      border-radius: 16px;
+      padding: 15px 16px;
+      text-align: center;
+      font-size: 0.92rem;
+      line-height: 1.6;
+      color: var(--text-main);
+    }
+
+    /* FIX: Estilos que faltaban para la foto del portal */
+    .trilogy-photo-reveal {
+      background: rgba(8, 11, 28, 0.6);
+      border: 1px solid rgba(255, 217, 125, 0.22);
+      border-radius: 18px;
+      padding: 14px;
+      text-align: center;
+    }
+    .trilogy-photo-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      color: var(--gold);
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    .trilogy-photo-close {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .trilogy-photo-reveal img {
+      width: auto;
+      max-width: 100%;
+      max-height: 540px;
+      object-fit: contain;
+      border-radius: 14px;
+      display: block;
+      margin: 0 auto 10px;
+      border: 1px solid rgba(255, 217, 125, 0.28);
+    }
+
+    @media (max-width: 600px) {
+      .trilogy-photo-reveal img {
+        max-height: 62vh;
+      }
+    }
+    .trilogy-photo-fallback {
+      padding: 22px 10px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+    .trilogy-photo-caption {
+      margin-top: 10px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .letter-paragraphs {
+      font-size: 0.98rem;
+      line-height: 1.75;
+      color: var(--text-main);
+    }
+
+    .letter-paragraphs p + p { margin-top: 12px; }
+
+    .signature-script {
+      font-family: 'Satisfy', cursive;
+      font-size: 1.7rem;
+      color: var(--gold);
+      text-align: center;
+      margin: 18px 0 12px;
+      text-shadow: 0 0 14px var(--gold-glow);
+    }
+
+    .reasons-list-12 {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .reason-card-item {
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 217, 125, 0.16);
+      border-radius: 14px;
+      padding: 13px 15px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.92rem;
+      line-height: 1.5;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .reason-card-item:hover {
+      transform: translateX(3px);
+      border-color: var(--gold);
+    }
+
+    .reason-num-badge {
+      font-weight: 700;
+      color: var(--gold);
+      min-width: 26px;
+    }
+
+    .after-12-message {
+      background: linear-gradient(145deg, rgba(255, 217, 125, 0.11), rgba(216, 180, 254, 0.08));
+      border: 1px solid rgba(255, 217, 125, 0.32);
+      border-radius: 20px;
+      padding: 18px 18px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .after-12-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.18rem;
+      color: var(--gold);
+      margin-bottom: 8px;
+    }
+
+    .after-12-body {
+      font-size: 0.93rem;
+      line-height: 1.65;
+      color: var(--text-main);
+    }
+
+    .center-actions {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-gold-pill {
+      background: var(--btn-grad);
+      color: var(--btn-text);
+      border: none;
+      padding: 13px 26px;
+      border-radius: 999px;
+      font-family: 'Quicksand', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 24px var(--gold-glow);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .btn-gold-pill:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 30px var(--gold-glow);
+    }
+
+    .btn-lilac-outline {
+      background: rgba(216, 180, 254, 0.12);
+      border: 1px solid var(--lilac);
+      color: var(--lilac);
+      padding: 11px 24px;
+      border-radius: 999px;
+      font-family: 'Quicksand', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-lilac-outline:hover { background: rgba(216, 180, 254, 0.22); }
+
+    .garden-row {
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      margin: 16px 0 14px;
+    }
+
+    .plant-tile {
+      width: 76px;
+      height: 76px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1.5px solid rgba(255, 217, 125, 0.22);
+      font-size: 2.3rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+
+    .plant-tile:hover {
+      transform: translateY(-4px) scale(1.06);
+      border-color: var(--gold);
+    }
+
+    .plant-tile.bloomed {
+      background: rgba(255, 217, 125, 0.14);
+      border-color: var(--gold);
+      box-shadow: 0 0 22px var(--gold-glow);
+    }
+
+    .garden-note-display {
+      text-align: center;
+      font-size: 0.94rem;
+      line-height: 1.55;
+      color: #ffffff;
+      max-width: 450px;
+      margin: 0 auto 14px;
+      min-height: 46px;
+    }
+
+    .meter-track {
+      max-width: 340px;
+      height: 7px;
+      margin: 0 auto 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--lilac), var(--gold));
+      transition: width 0.35s ease;
+    }
+
+    .meter-caption {
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .oracle-sphere {
+      width: 84px;
+      height: 84px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ffffff, var(--cyan) 42%, #2d1b69 100%);
+      box-shadow: 0 0 28px rgba(139, 233, 253, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.1rem;
+      cursor: pointer;
+      transition: transform 0.35s ease;
+    }
+
+    .oracle-sphere.spin { transform: rotate(360deg) scale(1.1); }
+
+    .oracle-result {
+      margin-top: 14px;
+      padding: 15px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(139, 233, 253, 0.25);
+      text-align: center;
+      color: var(--gold);
+      font-weight: 600;
+      font-size: 0.94rem;
+    }
+
+    .wish-box-form {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .wish-field {
+      width: 100%;
+      max-width: 480px;
+      padding: 13px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--glass-border);
+      background: rgba(8, 11, 28, 0.75);
+      color: #ffffff;
+      font-family: 'Quicksand', sans-serif;
+      font-size: 0.94rem;
+      outline: none;
+    }
+
+    .wish-field:focus { border-color: var(--gold); }
+
+    .ticket-card {
+      margin-top: 18px;
+      padding: 20px 18px;
+      border-radius: 20px;
+      background: linear-gradient(145deg, rgba(28, 36, 84, 0.88), rgba(38, 18, 66, 0.92));
+      border: 1.5px solid var(--gold);
+      box-shadow: 0 0 28px var(--gold-soft);
+      text-align: center;
+    }
+
+    .question-box {
+      background: rgba(8, 11, 28, 0.6);
+      border: 1px solid rgba(255, 217, 125, 0.2);
+      border-radius: 18px;
+      padding: 18px 16px;
+      text-align: center;
+      font-size: 0.98rem;
+      line-height: 1.65;
+      color: #ffffff;
+      margin-bottom: 16px;
+      min-height: 82px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(4, 6, 18, 0.85);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-card {
+      max-width: 680px;
+      width: 100%;
+      max-height: 86vh;
+      overflow-y: auto;
+      background: #101638;
+      border: 1.5px solid var(--gold);
+      border-radius: 24px;
+      padding: 24px 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75), 0 0 30px var(--gold-soft);
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .modal-head h3 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.25rem;
+      color: var(--gold);
+    }
+
+    .close-x {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .why-note {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 217, 125, 0.2);
+      border-radius: 16px;
+      padding: 14px 16px;
+      font-size: 0.9rem;
+      line-height: 1.6;
+      margin-bottom: 14px;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .search-box {
+      flex: 1;
+      min-width: 180px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 217, 125, 0.25);
+      background: rgba(6, 9, 24, 0.8);
+      color: #fff;
+      font-family: 'Quicksand', sans-serif;
+      font-size: 0.86rem;
+      outline: none;
+    }
+
+    .highlight-50 {
+      background: rgba(255, 217, 125, 0.14);
+      border: 1px solid var(--gold);
+      border-radius: 14px;
+      padding: 11px 14px;
+      font-size: 0.9rem;
+      color: var(--gold);
+      text-align: center;
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+
+    .grid-50 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+      gap: 9px;
+      max-height: 330px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .item-50 {
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 217, 125, 0.15);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      display: flex;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .item-50:hover { border-color: var(--gold); }
+    .item-50 span.n { font-weight: 700; color: var(--gold); }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+  
+</head>
+<body>
+
+  <canvas id="cosmosCanvas"></canvas>
+
+  <!-- ========================================================
+       PANTALLA 1: PORTADA A PANTALLA COMPLETA (100VH)
+       ======================================================== -->
+  <section id="coverScreen">
+    <div class="cover-top-tag">✦  Gabi  ✦</div>
+
+    <div class="cover-center">
+      <div class="cover-clock">12 : 12</div>
+      <h1 class="cover-headline">El Gran Cierre de Nuestro 2026</h1>
+      <p class="cover-sub">
+        Después del <strong>10/10</strong> y el <strong>11/11</strong>, llegamos a la ultima coincidencia del año para guardar nuestros mejores momentos.
+      </p>
+
+      <div class="cover-photos-stage">
+        <div class="postal-frame left-tilt">
+          <img src="inicio1.jpg" alt="Inicio 1" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+          <div class="postal-fallback" style="display:none;">
+            <span class="big-emoji">🌙</span>
+            <span>Sube <strong>inicio1.jpg</strong></span>
+          </div>
+          <span class="postal-label">10/10 • 11/11</span>
+        </div>
+
+        <div class="postal-frame right-tilt">
+          <img src="inicio2.jpg" alt="Inicio 2" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+          <div class="postal-fallback" style="display:none;">
+            <span class="big-emoji">✨</span>
+            <span>Sube <strong>inicio2.jpg</strong></span>
+          </div>
+          <span class="postal-label">Cierre 12:12</span>
+        </div>
+      </div>
+
+      <button id="beginBtn" type="button" class="btn-start-main">Comenzar ✨</button>
+    </div>
+
+    <div class="cover-footer-hint">Hecho con cariño por Tonycito •</div>
+  </section>
+
+  <!-- ========================================================
+       PANTALLA 2: MINIJUEGO PARA CHAPAR / ATRAPAR LAS 12 ESTRELLAS
+       ======================================================== -->
+  <section id="catchGameScreen" class="hidden">
+    <div class="catch-hud">
+      <h2>⭐ Chapa las 12 Estrellas</h2>
+      <p>Toca las estrellas que flotan para abrir el portal.</p>
+      <div class="catch-counter-badge">Estrellas: <span id="catchCount">0</span> / 12</div>
+    </div>
+    <div id="catchArena"></div>
+  </section>
+
+  <!-- ========================================================
+       PANTALLA 3: PÁGINAS PRINCIPALES DEL PROYECTO 12:12
+       ======================================================== -->
+  <div id="mainApp" class="hidden">
+    <nav class="top-navbar">
+      <div class="nav-inner">
+        <span id="backCoverBtn" class="brand-mini" title="Volver al inicio">12:12 ✨</span>
+        <div class="nav-tabs">
+          <button type="button" class="nav-tab-btn active" data-tab="tabCarta">📜 Carta </button>
+          <button type="button" class="nav-tab-btn" data-tab="tabJardin">🌱 Jardincito </button>
+          <button type="button" class="nav-tab-btn" data-tab="tabCierre">🌠 Cápsula </button>
+        </div>
+        <button id="musicBtn" type="button" class="music-mini-btn">♪ Música</button>
+      </div>
+    </nav>
+    <audio id="bgAudio" src="musica.mp3" loop preload="metadata"></audio>
+
+    <main class="app-container">
+
+      <!-- PESTAÑA 1: TRILOGÍA, CARTA Y LOS 12 MOTIVOS -->
+      <section id="tabCarta" class="tab-view">
+        <div class="card-panel">
+          <div class="eyebrow-gold">Recorrido del Año</div>
+          <h2 class="panel-heading">10/10 → 11/11 → 12/12</h2>
+          <p class="panel-lead">Toca cada portal</p>
+
+          <div class="trilogy-track">
+            <div class="trilogy-node" data-trilogy="0">
+              <span class="trilogy-date">10/10</span>
+              <span class="trilogy-tag">El inicio</span>
+            </div>
+            <div class="trilogy-node" data-trilogy="1">
+              <span class="trilogy-date">11/11</span>
+              <span class="trilogy-tag">Deseos </span>
+            </div>
+            <div class="trilogy-node active" data-trilogy="2">
+              <span class="trilogy-date">12/12</span>
+              <span class="trilogy-tag">End Game</span>
+            </div>
+          </div>
+
+          <div id="trilogyDetail" class="trilogy-detail-box">
+            🌙 <strong>Portal 12/12 (Hoy):</strong> El broche de oro de nuestro 2026. Un espacio para agradecer cada risa compartida y abrir la puerta a todo lo bonito que viene en el 2027.
+          </div>
+        </div>
+          <div id="trilogyPhotoBox" class="trilogy-photo-reveal">
+            <div class="trilogy-photo-header">
+              <span id="trilogyPhotoTitle">🌙 12/12</span>
+              <button id="closeTrilogyPhoto" type="button" class="trilogy-photo-close">✕</button>
+            </div>
+            <img id="trilogyPhotoImg" src="portal-1212.jpg" alt="Foto del portal" onerror="this.style.display='none'; document.getElementById('trilogyPhotoFallback').classList.remove('hidden');" />
+            <div id="trilogyPhotoFallback" class="trilogy-photo-fallback hidden">
+              <span>🌙 Coloca tu imagen en la carpeta con el nombre indicado</span>
+            </div>
+            <p id="trilogyPhotoCaption" class="trilogy-photo-caption">Recuerdo del 12/12</p>
+          </div>
+
+        <div class="card-panel">
+          <div class="eyebrow-gold">Para Gabi / Jazmín</div>
+          <h2 class="panel-heading">Carta del Último Portal del Año</h2>
+          <div class="letter-paragraphs">
+            <p>¡Mi, <strong>Pecosita</strong>! Quise que este <strong>12:12</strong> fuera diferente a los demas, porque marca el cierre de un proyecto de coincididencias que comparti contigo en estos ultimos meses.</p>
+            <p>Gracias por compartir tu tiempo conmigo, por las risas y por dejarme acompañarte en estos meses desde septiembre hasta hoy 13/12/26.</p>
+            <p>Aquí te dejo <strong>12 motivos especiales</strong> por los que este cierre del año tiene ser especial para ti:</p>
+          </div>
+
+          <div id="reasons12Container" class="reasons-list-12" style="margin-top: 18px;"></div>
+
+          <!-- MENSAJE AL TERMINAR LOS 12 MOTIVOS -->
+          <div class="after-12-message">
+            <div class="after-12-title">✨ Al llegar al motivo #12...</div>
+            <p class="after-12-body">
+              Así termina nuestra lista de doce motivos para este <strong>12/12</strong>, Gabi . Gracias por haber formado parte de estos proyectos y por hacer que cada coincidencia se sienta especial. 
+              Sin importar lo que traiga el calendario, siempre te desearé que estes bien, que sonrias y seas feliz y que tengas un 2027 lleno de cosas buenas.
+            </p>
+          </div>
+
+          <div class="center-actions">
+            <button id="open50Btn" type="button" class="btn-gold-pill">
+              ¿Pero porqué conformarse con 12 si pueden ser más, mi Cachetoncita? ✨
+            </button>
+
+            <div class="signature-script">Con amor, Tonycito 💜</div>
+
+            <button id="heartSaveBtn" type="button" class="btn-lilac-outline">
+              Guardar en mi corazón ♡
+            </button>
+            <div id="heartMsg" class="hidden" style="color: var(--gold); font-size: 0.86rem; font-weight: 700;">
+              ✨ Guardado como recuerdo especial del último proyecto del 2026.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PESTAÑA 2: TU JARDINCITO ESPECIAL & ORÁCULO 2027 -->
+      <section id="tabJardin" class="tab-view hidden">
+        <div class="card-panel">
+          <div class="eyebrow-gold">Tu Jardincito</div>
+          <h2 class="panel-heading">Hoy floreciste un poquito más</h2>
+          <p class="panel-lead">✨ ¡Haz clic en tus plantitas para leer sus mensajes! ✨</p>
+
+          <div class="garden-row">
+            <button type="button" class="plant-tile" data-plant="0">🌱</button>
+            <button type="button" class="plant-tile" data-plant="1">🌿</button>
+            <button type="button" class="plant-tile" data-plant="2">🌷</button>
+          </div>
+
+          <div id="gardenNote" class="garden-note-display">
+            ¡Ya brotó algo hermoso! Haz clic sobre tu plantita para leer su mensaje.
+          </div>
+
+          <div class="meter-track">
+            <div id="gardenBar" class="meter-fill"></div>
+          </div>
+          <div id="gardenCount" class="meter-caption">0 de 3 cartitas descubiertas</div>
+        </div>
+
+        <div class="card-panel" style="text-align: center;">
+          <div class="eyebrow-gold">Mirando hacia el próximo año</div>
+          <h2 class="panel-heading">🔮 Oráculo Estelar </h2>
+          <p class="panel-lead">Toca la esfera para recibir una señal de cierre de año:</p>
+
+          <div id="oracleOrb" class="oracle-sphere">🔮</div>
+          <button id="oracleBtn" type="button" class="btn-gold-pill">Consultar Oráculo ✨</button>
+          <div id="oracleResult" class="oracle-result">
+            La esfera está lista para revelar tu mensaje de fin de año.
+          </div>
+        </div>
+      </section>
+
+      <!-- PESTAÑA 3: CÁPSULA DEL AÑO & PREGUNTAS FINALES -->
+      <section id="tabCierre" class="tab-view hidden">
+        <div class="card-panel" style="text-align: center;">
+          <div class="eyebrow-gold">Cápsula del Tiempo</div>
+          <h2 class="panel-heading">🌠 Tu Deseo del 12:12 </h2>
+          <p class="panel-lead">Escribe qué te gustaría que se cumpla al cerrar este 2026:</p>
+
+          <form id="wishForm" class="wish-box-form">
+            <input id="wishInput" type="text" class="wish-field" maxlength="140" placeholder="Ej: Que el 2027 nos traiga muchas más coincidencias bonitas..." required />
+            <button type="submit" class="btn-gold-pill">Sellar Deseo del 12:12 ✨</button>
+          </form>
+
+          <div id="ticketBox" class="ticket-card hidden">
+            <div class="eyebrow-gold">✦ Certificado del Último Portal 2026 ✦</div>
+            <h3 style="font-family: 'Playfair Display', serif; margin: 6px 0 10px;">Deseo Guardado de Gabi / Jazmín</h3>
+            <p id="ticketText" style="font-style: italic; margin-bottom: 14px;"></p>
+            <button id="copyTicketBtn" type="button" class="btn-lilac-outline">📋 Copiar mi tarjeta</button>
+          </div>
+        </div>
+
+        <div class="card-panel" style="text-align: center;">
+          <div class="eyebrow-gold">Antes de que te vayas...</div>
+          <h2 class="panel-heading">Tengo una última pregunta</h2>
+          <div id="questionBox" class="question-box">
+            Si pudieras pedir un solo deseo al universo para cerrar este 2026... 
+            ¿me dejarías acompañarte a cumplirlo?
+          </div>
+          <button id="nextQuestionBtn" type="button" class="btn-gold-pill">Siguiente pregunta ✨</button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- MODAL: ¿POR QUÉ 12 SI PUEDEN SER MÁS? (LOS 50 MOTIVOS) -->
+  <div id="modal50" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>✨ ¿Por qué 12 si pueden ser más? </h3>
+        <button id="close50Btn" type="button" class="close-x">✕</button>
+      </div>
+
+      <div class="why-note">
+        <strong>¿Por qué 12?</strong> Porque el <strong>12:12</strong> es el duodécimo portal, el último mes del calendario y el cierre de nuestra trilogía (<strong>10/10 → 11/11 → 12/12</strong>). Pero doce motivos nunca alcanzan cuando se trata de ti, así que aquí tienes <strong>50 motivos</strong> para cerrar el año.
+      </div>
+
+      <div class="search-row">
+        <input id="search50" type="text" class="search-box" placeholder="Buscar entre los 50 motivos..." />
+        <button id="random50Btn" type="button" class="btn-lilac-outline">🎲 Motivo al azar</button>
+      </div>
+
+      <div id="highlight50" class="highlight-50">
+        Motivo #01: Porque cada coincidencia contigo le da un toque único a cualquier día.
+      </div>
+
+      <div id="grid50" class="grid-50"></div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. FONDO CÓSMICO EN CANVAS (DORADO Y LILA)
+    // ==========================================
+    const canvas = document.getElementById('cosmosCanvas');
+    const ctx = canvas.getContext('2d');
+    let W, H, stars = [], bursts = [];
+
+    function resizeCanvas() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+      stars = Array.from({ length: 125 }, (_, i) => ({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: Math.random() * 1.7 + 0.35,
+        phase: Math.random() * Math.PI * 2,
+        speed: Math.random() * 0.02 + 0.005,
+        isGold: i % 3 === 0
+      }));
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function spawnBurst(x, y) {
+      for (let i = 0; i < 16; i++) {
+        const ang = (Math.PI * 2 * i) / 16;
+        const spd = Math.random() * 3.5 + 1.5;
+        bursts.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          life: 1
+        });
+      }
+    }
+
+    function renderCosmos() {
+      ctx.clearRect(0, 0, W, H);
+      for (const s of stars) {
+        s.phase += s.speed;
+        const alpha = 0.25 + Math.abs(Math.sin(s.phase)) * 0.72;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = s.isGold
+          ? `rgba(255, 217, 125, ${alpha})`
+          : `rgba(224, 195, 255, ${alpha})`;
+        ctx.fill();
+      }
+      for (let i = bursts.length - 1; i >= 0; i--) {
+        const p = bursts[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= 0.03;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 2.2, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 217, 125, ${Math.max(0, p.life)})`;
+        ctx.fill();
+        if (p.life <= 0) bursts.splice(i, 1);
+      }
+      requestAnimationFrame(renderCosmos);
+    }
+    renderCosmos();
+
+    // ==========================================
+    // 2. SONIDO SUAVE + MÚSICA
+    // ==========================================
+    let audioCtx = null;
+    function chime(freq = 587.33) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.09, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.52);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.55);
+      } catch (e) {}
+    }
+
+    const bgAudio = document.getElementById('bgAudio');
+    const musicBtn = document.getElementById('musicBtn');
+    let melodyTimer = null;
+
+    musicBtn.addEventListener('click', () => {
+      if (!bgAudio.paused) {
+        bgAudio.pause();
+        musicBtn.textContent = '♪ Música';
+        return;
+      }
+      if (melodyTimer) {
+        clearInterval(melodyTimer);
+        melodyTimer = null;
+        musicBtn.textContent = '♪ Música';
+        return;
+      }
+      bgAudio.play().then(() => {
+        musicBtn.textContent = '❚❚ Pausar';
+      }).catch(() => {
+        const notes = [523.25, 659.25, 783.99, 987.77, 783.99, 659.25];
+        let step = 0;
+        chime(notes[0]);
+        melodyTimer = setInterval(() => {
+          step = (step + 1) % notes.length;
+          chime(notes[step]);
+        }, 950);
+        musicBtn.textContent = '❚❚ Pausar';
+      });
+    });
+
+    // ==========================================
+    // 3. PORTADA -> MINIJUEGO DE CHAPAR 12 ESTRELLAS -> PÁGINAS PRINCIPALES
+    // ==========================================
+    const coverScreen = document.getElementById('coverScreen');
+    const catchGameScreen = document.getElementById('catchGameScreen');
+    const catchArena = document.getElementById('catchArena');
+    const catchCountEl = document.getElementById('catchCount');
+    const mainApp = document.getElementById('mainApp');
+    const beginBtn = document.getElementById('beginBtn');
+    const backCoverBtn = document.getElementById('backCoverBtn');
+
+    const catchPhrases = [
+      "¡TE AMO! ✨", "¡Gabi! 🌙", "¡Jazmín! 💜", "¡10/10! 🗓️",
+      "¡11/11! 🌟", "¡TE ADORO! 💫", "¡PACHONCITA! ✨", "¡CACHETONCITA! 🎉",
+      "¡CASATE CONMIGO! 🕊️", "¡TE QUIERO! 🌠", "¡PECOSITA! ⭐", "¡12:12! 👑"
+    ];
+
+    let caughtTotal = 0;
+    let catchActive = false;
+    let catchSpawner = null;
+
+function startSpecialMusic() {
+      if (!bgAudio.paused || melodyTimer) return;
+      bgAudio.play().then(() => {
+        musicBtn.textContent = '❚❚ Pausar';
+      }).catch(() => {
+        const notes = [523.25, 659.25, 783.99, 987.77, 783.99, 659.25];
+        let step = 0;
+        chime(notes[0]);
+        melodyTimer = setInterval(() => {
+          step = (step + 1) % notes.length;
+          chime(notes[step]);
+        }, 950);
+        musicBtn.textContent = '❚❚ Pausar';
+      });
+    }
+
+    beginBtn.addEventListener('click', () => {
+      chime(783.99);
+      startSpecialMusic();
+      coverScreen.classList.add('fade-out');
+      setTimeout(() => {
+        coverScreen.classList.add('hidden');
+        catchGameScreen.classList.remove('hidden');
+        startCatchMinigame();
+      }, 450);
+    });
+    function startCatchMinigame() {
+      caughtTotal = 0;
+      catchActive = true;
+      catchCountEl.textContent = '0';
+      catchArena.innerHTML = '';
+      spawnFlyingStar();
+      spawnFlyingStar();
+      catchSpawner = setInterval(() => {
+        if (catchActive && catchArena.children.length < 4) spawnFlyingStar();
+      }, 900);
+    }
+
+    function spawnFlyingStar() {
+      if (!catchActive) return;
+      const el = document.createElement('div');
+      el.className = 'flying-star';
+      el.textContent = Math.random() > 0.35 ? '⭐' : '🌟';
+
+      let x = Math.random() * (window.innerWidth - 110) + 30;
+      let y = Math.random() * (window.innerHeight - 250) + 175;
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+
+      let vx = (Math.random() - 0.5) * 2.5;
+      let vy = (Math.random() - 0.5) * 2.5;
+
+      const drift = setInterval(() => {
+        if (!document.body.contains(el)) {
+          clearInterval(drift);
+          return;
+        }
+        x += vx;
+        y += vy;
+        if (x < 16 || x > window.innerWidth - 74) vx *= -1;
+        if (y < 165 || y > window.innerHeight - 74) vy *= -1;
+        el.style.left = `${x}px`;
+        el.style.top = `${y}px`;
+      }, 20);
+
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (!catchActive || el.dataset.grabbed) return;
+        el.dataset.grabbed = 'true';
+        clearInterval(drift);
+
+        caughtTotal++;
+        catchCountEl.textContent = caughtTotal;
+        chime(523.25 + caughtTotal * 55);
+
+        const rect = el.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        spawnBurst(cx, cy);
+        showPopWord(catchPhrases[caughtTotal - 1], cx, cy);
+        el.remove();
+
+        if (caughtTotal >= 12) {
+          finishCatchMinigame();
+        } else if (catchArena.children.length === 0) {
+          spawnFlyingStar();
+        }
+      });
+
+      catchArena.appendChild(el);
+      setTimeout(() => {
+        if (document.body.contains(el) && !el.dataset.grabbed) {
+          clearInterval(drift);
+          el.remove();
+        }
+      }, 4500);
+    }
+
+    function showPopWord(word, x, y) {
+      const pop = document.createElement('div');
+      pop.className = 'pop-word';
+      pop.textContent = word;
+      pop.style.left = `${Math.min(Math.max(x - 40, 14), window.innerWidth - 130)}px`;
+      pop.style.top = `${y - 14}px`;
+      document.body.appendChild(pop);
+      setTimeout(() => pop.remove(), 1150);
+    }
+
+    function finishCatchMinigame() {
+      catchActive = false;
+      clearInterval(catchSpawner);
+      catchArena.innerHTML = '';
+      chime(1046.5);
+      setTimeout(() => {
+        catchGameScreen.classList.add('hidden');
+        mainApp.classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }, 650);
+    }
+
+    backCoverBtn.addEventListener('click', () => {
+      chime(523.25);
+      catchActive = false;
+      clearInterval(catchSpawner);
+      mainApp.classList.add('hidden');
+      coverScreen.classList.remove('hidden', 'fade-out');
+    });
+
+    const tabBtns = document.querySelectorAll('.nav-tab-btn');
+    const tabViews = document.querySelectorAll('.tab-view');
+
+    tabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        chime(659.25);
+        tabBtns.forEach((b) => b.classList.remove('active'));
+        tabViews.forEach((v) => v.classList.add('hidden'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+
+    // ==========================================
+    // 4. TRILOGÍA 10/10 -> 11/11 -> 12/12
+    // ==========================================
+const trilogyPortalsData = [
+      {
+        title: '🗓️ 10/10',
+        detail: '🗓️ <strong> 10/10:</strong> El primer proyecto de las coincidencias, que hicieron especial estos ultimos meses del año.',
+        photo: 'portal-1010.jpg',
+        caption: 'Recuerdo del 10/10'
+      },
+      {
+        title: '✨ 11/11',
+        detail: '✨ <strong> 11/11:</strong> La noche de los deseos, creando bonitos recuerdos y confirmando lo bien que la pasamos juntos.',
+        photo: 'portal-1111.jpg',
+        caption: 'Recuerdo del 11/11'
+      },
+      {
+        title: '🌙 12/12',
+        detail: '🌙 <strong> 12/12:</strong> El broche de oro de nuestro 2026. Un espacio para agradecer las risas y los bellos momentos y abrir la puerta al 2027.',
+        photo: 'portal-1212.jpg',
+        caption: 'Recuerdo del 12/12'
+      }
+    ];
+
+    const trilogyDetail = document.getElementById('trilogyDetail');
+    const trilogyPhotoBox = document.getElementById('trilogyPhotoBox');
+    const trilogyPhotoTitle = document.getElementById('trilogyPhotoTitle');
+    const trilogyPhotoImg = document.getElementById('trilogyPhotoImg');
+    const trilogyPhotoFallback = document.getElementById('trilogyPhotoFallback');
+    const trilogyPhotoCaption = document.getElementById('trilogyPhotoCaption');
+
+    function showPortalContent(idx) {
+      const item = trilogyPortalsData[idx];
+      trilogyDetail.innerHTML = item.detail;
+      trilogyPhotoTitle.textContent = item.title;
+      trilogyPhotoCaption.textContent = item.caption;
+      trilogyPhotoFallback.classList.add('hidden');
+      trilogyPhotoImg.style.display = 'block';
+      trilogyPhotoImg.src = item.photo;
+      trilogyPhotoBox.classList.remove('hidden');
+    }
+
+    // Mostrar el portal 12/12 abierto desde el inicio sin presionar nada
+    showPortalContent(2);
+
+    document.querySelectorAll('.trilogy-node').forEach((node) => {
+      node.addEventListener('click', () => {
+        const idx = Number(node.dataset.trilogy);
+        document.querySelectorAll('.trilogy-node').forEach((n) => n.classList.remove('active'));
+        node.classList.add('active');
+        chime(587.33 + idx * 110);
+        showPortalContent(idx);
+      });
+    });
+
+    const closeTrilogyPhotoBtn = document.getElementById('closeTrilogyPhoto');
+    if (closeTrilogyPhotoBtn) {
+      closeTrilogyPhotoBtn.addEventListener('click', () => {
+        trilogyPhotoBox.classList.add('hidden');
+      });
+    }
+
+    // ==========================================
+    // 5. LOS 12 MOTIVOS + MODAL DE 50 MOTIVOS
+    // ==========================================
+    const reasons50 = [
+      "Porque contigo todo fue coincidencia, y bien sabemos que las cioncidencias no existen.",
+      "Porque quiero cerrar este 2026 agradeciendo que te tengo a ti mi Pecosita.",
+      "Porque me haces reír y sonreir con tu forma de ser.",
+      "Porque el 12:12 es el último número doble del año para recordarte lo especial que eres mi vida.",
+      "Porque me encanta cómo se siente cuando coincidimos ya sea em algo común mi corazón.",
+      "Por cada mensaje sencillo que demuestra el gran corazón que tienes y el aprecio que me tienes.",
+      "Porque de verdad te preocupas por mí, desde el: Tonycito ten con cuidado...hasta el: da señales de vida...Te amo mi princesa.",
+      "Porque después del 10/10 y el 11/11, el 12:12 es el cierre perfecto de estos proyectos.",
+      "Porque siempre es grandioso tener cerca a alguien con quien se puede conversar a gusto mi Pachoncita.",
+      "Por los ratos libres que pasan volando cuando estamos juntos mi cielo.",
+      "Porque cada logro que obtuviste este 2026 del cual merece celebrarse.",
+      "Porque este último proyecto del año es mi forma de decirte: gracias por este 2026, mi hermosa Gabicita.",
+      "Porque me dices melocotón, melocotóncito, cielito, y no sabes lo feliz que me hace coranzito.",
+      "Porque me cuidas desde lejos, velas por mi, se siente bonito mi bella durmiente.",
+      "Porque me alegra muchísimo ver cuando las cosas te salen bien Cachetoncita.",
+      "Porque contigo puedo ser menso, sordo, baboso y hasta  misio e igual te ríes conmigo y no te alejas de mi.",
+      "Porque este 12/12 no quiero pedirte nada, solo agradecer que existes y que soy amado por ti.",
+      "Porque me encanta y me fascina tu voz mi hermosa Jazmin.",
+      "Por cada día en que lograste avanzar en tus planes y metas cuando hubo dias dificiles.",
+      "Porque me haces sentir que soy tu bebé, tu príncipe, tu melocotón, TE AMO MI VIDA💜💜.",
+      "Porque siempre es un gusto darte los buenos dias y noches y saber que estás bien.",
+      "Por la paciencia y las veces que te hago renegar.",
+      "Porque este proyecto fue hecho con toda mi dedicación para ti mi amorcito.",
+      "Porque me perdonas cuando la cago con las palabras(jeje TE AMO MI VIDA💜💜💜💜 ).",
+      "Por todas las historias y recuerdos que todavía nos faltan por escribir y experimentar cariño.",
+      "Porque tu salud y bienestar me es importa más de lo que imaginas mi amor.",
+      "Por cada instante en que una risa tuya alegra un monton mis dias.",
+      "Porque el 12:12 simboliza equilibrio: doce meses, un cierre y un nuevo comienzo contigo mi hermosa Pulgarcita.",
+      "Porque eres alguien a quien le deseo lo mejor del mundo mi amorcito.",
+      "Porque tu locura combina con las mías cariño mio.",
+      "Porque contigo no tengo que fingir ser otra persona, contigo puedo ser como soy, TE AMO MI PECOSITA💜💜💜.",
+      "Porque tus celitos pequeñitos me dan ternura y me hacen sentir querido.",
+      "Por tu sentido del humor y tus actuaciones que aparecen de repente.",
+      "Porque me gusta cuando nos entendemos, y no porque nos falta un tornillo.",
+      "Porque nuestras conversaciones no tienen fin y yo no quiero que terminen, mi bella durmiente.",
+      "Porque me inspiras a no rendirme y lograr mis metas y sueños.",
+      "Porque me haces querer ser mejor persona para asi tener una vida feliz juntos.",
+      "Porque me encanta cuando me dices Tonycito.",
+      "Por todas las veces en que pensé: qué suerte tuve de haber coincidido contigo mi vida, mi corazon, mi Gabicita .",
+      "Porque eres mi jazmín, mi flor favorita.",
+      "Por tu manera de ver la vida y resolver tus problemas y buscar soluciones.",
+      "Porque deseo que este cierre de año te traiga paz y alegría.",
+      "Por cada motivo que tienes para sentirte orgullosa de todo lo que lograste en este año mi princesa.",
+      "Porque cuando te sientas cansada y abrumada, quiero que recuerdes que aquí estoy contigo mi reina.",
+      "Porque eres mi lugar seguro Mi Cachetoncita.",
+      "Porque me hiciste creer en las coincidencias mi niña hermosa.",
+      "Por la ilusión de seguir haciendo muchos más proyectos contigo mi vida.",
+      "Porque cada estrella de esta página lleva un buen deseo pensado para ti Mi Pecosita.",
+      "Porque si me preguntan por qué te amo, mi única respuesta es: porque eres tú y solamente tú mi Gabicita, mi Jazmín, mi vida.",
+      "Porque el 12:12 es el punto final de este 2026 y el inicio de un gran 2027 juntos."
+    ];
+
+    const icons12 = ["✨", "🌙", "💫", "🌟", "💜", "⏳", "🕊️", "😺", "🤝", "💖", "🌠", "🎉"];
+    const reasons12Container = document.getElementById('reasons12Container');
+
+    reasons50.slice(0, 12).forEach((txt, idx) => {
+      const num = String(idx + 1).padStart(2, '0');
+      const div = document.createElement('div');
+      div.className = 'reason-card-item';
+      div.innerHTML = `<span class="reason-num-badge">${num}.</span><span>${icons12[idx]}</span><span>${txt}</span>`;
+      reasons12Container.appendChild(div);
+    });
+
+    document.getElementById('heartSaveBtn').addEventListener('click', () => {
+      chime(880);
+      document.getElementById('heartMsg').classList.remove('hidden');
+    });
+
+    const modal50 = document.getElementById('modal50');
+    const grid50 = document.getElementById('grid50');
+    const highlight50 = document.getElementById('highlight50');
+    const search50 = document.getElementById('search50');
+
+    document.getElementById('open50Btn').addEventListener('click', () => {
+      chime(783.99);
+      modal50.classList.remove('hidden');
+    });
+    document.getElementById('close50Btn').addEventListener('click', () => modal50.classList.add('hidden'));
+    modal50.addEventListener('click', (e) => {
+      if (e.target === modal50) modal50.classList.add('hidden');
+    });
+
+    function renderGrid50(filter = '') {
+      const q = filter.trim().toLowerCase();
+      grid50.innerHTML = '';
+      reasons50.forEach((txt, idx) => {
+        const num = String(idx + 1).padStart(2, '0');
+        if (q && !txt.toLowerCase().includes(q) && !num.includes(q)) return;
+        const item = document.createElement('div');
+        item.className = 'item-50';
+        item.innerHTML = `<span class="n">#${num}</span><span>${txt}</span>`;
+        item.addEventListener('click', () => {
+          highlight50.textContent = `Motivo #${num}: ${txt}`;
+          chime(659.25);
+        });
+        grid50.appendChild(item);
+      });
+    }
+    renderGrid50();
+
+    search50.addEventListener('input', (e) => renderGrid50(e.target.value));
+    document.getElementById('random50Btn').addEventListener('click', () => {
+      const idx = Math.floor(Math.random() * reasons50.length);
+      const num = String(idx + 1).padStart(2, '0');
+      highlight50.textContent = `Motivo #${num}: ${reasons50[idx]}`;
+      chime(880);
+    });
+
+    // ==========================================
+    // 6. JARDINCITO ESPECIAL & ORÁCULO 2027
+    // ==========================================
+    const plantMsgs = [
+      "🌱 : Gracias por hacer feliz mi 2026 mi querida Gabi, TE AMO MI PECOSITA .",
+      "🌿 : Me encanta verte sonreír y compartir ratos juntos, TE QUIERO MI CACHETONCITA.",
+      "🌷 : Ojalá nuestro 2027 florezca todavía más bonito que este 2026, asi lo será MI PACHONCITA."
+    ];
+    const bloomedSet = new Set();
+    const gardenNote = document.getElementById('gardenNote');
+    const gardenBar = document.getElementById('gardenBar');
+    const gardenCount = document.getElementById('gardenCount');
+
+    document.querySelectorAll('.plant-tile').forEach((tile) => {
+      tile.addEventListener('click', () => {
+        const idx = Number(tile.dataset.plant);
+        bloomedSet.add(idx);
+        tile.classList.add('bloomed');
+        gardenNote.textContent = plantMsgs[idx];
+        chime(659.25 + idx * 110);
+        gardenBar.style.width = `${(bloomedSet.size / 3) * 100}%`;
+        gardenCount.textContent = `${bloomedSet.size} de 3 cartitas descubiertas`;
+      });
+    });
+
+    const oracleOrb = document.getElementById('oracleOrb');
+    const oracleBtn = document.getElementById('oracleBtn');
+    const oracleResult = document.getElementById('oracleResult');
+    const predictions2027 = [
+      "🌙  Cierras el 2026 con una sonrisa y abres el 2027 con mucha felicidad y alegrias mi amor.",
+      "✨  Un plan pendiente pronto se hará realidad y traerá muchas risas y recuerdos mi bella durmiente.",
+      "🍀  Lograras tus metas propuetas en este 2027 mi reina.",
+      "💫  Las mejores coincidencias todavía están por venir en el nuevo año mi coranzoncito."
+    ];
+    let lastOracle = -1;
+
+    function consultOracle() {
+      let pick = Math.floor(Math.random() * predictions2027.length);
+      if (pick === lastOracle) pick = (pick + 1) % predictions2027.length;
+      lastOracle = pick;
+      oracleOrb.classList.add('spin');
+      chime(783.99);
+      setTimeout(() => {
+        oracleOrb.classList.remove('spin');
+        oracleResult.textContent = predictions2027[pick];
+      }, 360);
+    }
+    oracleOrb.addEventListener('click', consultOracle);
+    oracleBtn.addEventListener('click', consultOracle);
+
+    // ==========================================
+    // 7. CÁPSULA 2026 -> 2027 & PREGUNTAS FINALES
+    // ==========================================
+    const wishForm = document.getElementById('wishForm');
+    const wishInput = document.getElementById('wishInput');
+    const ticketBox = document.getElementById('ticketBox');
+    const ticketText = document.getElementById('ticketText');
+
+    wishForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = wishInput.value.trim();
+      if (!val) return;
+      chime(880);
+      ticketText.textContent = `"${val}"`;
+      ticketBox.classList.remove('hidden');
+    });
+
+    document.getElementById('copyTicketBtn').addEventListener('click', () => {
+      const txt = `✨ PORTAL 12:12 — ÚLTIMO PROYECTO DEL 2026 ✨\nDeseo de Gabi / Jazmín: ${ticketText.textContent}\nSiempre contigo, Tonycito 💜`;
+      navigator.clipboard.writeText(txt).then(() => {
+        const btn = document.getElementById('copyTicketBtn');
+        btn.textContent = '✅ ¡Tarjeta copiada!';
+        setTimeout(() => { btn.textContent = '📋 Copiar mi tarjeta'; }, 2200);
+      });
+    });
+
+    const finalQuestions = [
+      "Si pudieras pedir un solo deseo al universo a las 12:12 para cerrar este 2026... ¿me dejarías acompañarte a cumplirlo?",
+      "De todos los momentos que compartimos este año ... ¿cuál guardarías primero?",
+      "¿Cuál te gustaría que fuera nuestra primera aventura o plan juntos empezando el 2027?",
+      "Si el 10/10 y el 11/11 fueron el inicio, ¿qué te gustaría que trajera este cierre 12:12 para nosotros?"
+    ];
+    let qIndex = 0;
+    const questionBox = document.getElementById('questionBox');
+    document.getElementById('nextQuestionBtn').addEventListener('click', () => {
+      qIndex = (qIndex + 1) % finalQuestions.length;
+      questionBox.textContent = finalQuestions[qIndex];
+      chime(783.99);
+    });
+  </script>
+</body>
+</html>

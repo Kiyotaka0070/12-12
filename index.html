@@ -1,15 +1,3 @@
-Ya, Tonycito. Ahora sí lo dejé limpio, sin tocar tus textos, tus 50 motivos, ni tus fotos.
-
-*El fallo que tenía esta versión:*
-
-Tenías 2 veces el mismo código para los portales, y eso rompía todo:
-1. Dos veces `const closeTrilogyPhotoBtn` - JavaScript no deja declarar 2 veces la misma variable, por eso te daba error y no abría nada.
-2. El segundo bloque usaba `openPortalPhoto` y `openedPortalIndex` que ya no existen, porque tú ya los cambiaste por `showPortalContent`.
-3. Eso hacía que al hacer clic en 10/10, 11/11 o 12/12 se ejecutara 2 veces y se pelearan.
-
-Dejé solo el bueno, el de `showPortalContent`, que es el que muestra la foto de 12/12 desde el inicio y cambia cuando tocas otro portal. Lo demás lo dejé igualito.
-
-Cópialo y guárdalo como `index.html`:
 <!DOCTYPE html>
 <html lang="es">
 <head>
